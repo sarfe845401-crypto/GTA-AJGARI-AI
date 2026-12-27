@@ -40,14 +40,15 @@
   }
   function nearest(){
     if(typeof villageNPCs==="undefined"||typeof camera==="undefined"||!camera) return null;
+    const playerPos=(typeof tpEye!=="undefined"&&tpEye)?tpEye:camera.position;
     let best=null,dist=Infinity;
     for(const n of villageNPCs){
       const root=n&&n.person&&n.person.root;
       if(!root||!root.visible||n.type!=="walker") continue;
-      const d=Math.hypot(root.position.x-camera.position.x,root.position.z-camera.position.z);
+      const d=Math.hypot(root.position.x-playerPos.x,root.position.z-playerPos.z);
       if(d<dist){dist=d;best=n;}
     }
-    return dist<=7?{npc:best,dist}:null;
+    return dist<=9?{npc:best,dist}:null;
   }
   function openTalk(){
     const found=nearest(); if(!found)return;

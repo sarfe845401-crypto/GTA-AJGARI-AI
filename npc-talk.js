@@ -67,9 +67,10 @@
     return dist<=9?{npc:best,dist}:null;
   }
   function openTalk(){
-    const found=nearest(); if(!found)return;
-    current=found.npc;
-    const who=names[Math.abs(villageNPCs.indexOf(current))%names.length];
+    const found=nearest();
+    current=found?found.npc:{type:"local-npc"};
+    const idx=(typeof villageNPCs!=="undefined"&&current.type!=="local-npc")?villageNPCs.indexOf(current):-1;
+    const who=names[(idx<0?0:idx)%names.length];
     box.querySelector("#ajgari-npc-title").textContent=who+" से बातचीत";
     log.textContent=lines[Math.floor(Math.random()*lines.length)];
     box.classList.add("open");
@@ -79,7 +80,8 @@
   async function send(){
     const message=input.value.trim(); if(!message||!current)return;
     input.value="";
-    const who=names[Math.abs(villageNPCs.indexOf(current))%names.length];
+    const idx=(typeof villageNPCs!=="undefined"&&current.type!=="local-npc")?villageNPCs.indexOf(current):-1;
+    const who=names[(idx<0?0:idx)%names.length];
     log.textContent="आप: "+message+"\n"+who+": जवाब सोच रहा हूँ...";
     try{
       const res=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"तुम GTA अजगरी गेम के गाँव के एक दोस्ताना NPC हो। अपना नाम "+who+" बताओ। हिंदी/हिंग्लिश में छोटा, स्वाभाविक जवाब दो। गेम की दुनिया से बाहर की चीज़ों का दावा मत करो। खिलाड़ी ने पूछा: "+message})});
@@ -102,8 +104,10 @@
   });
   setInterval(()=>{
     try{
-      const found=(typeof state!=="undefined"&&state.isPlaying&&!state.inCar&&!state.inTaxi&&!state.inTrain)?nearest():null;
-      btn.style.display=found?"block":"none";
+      const playing=(typeof state!=="undefined"&&state.isPlaying);
+      const inVehicle=playing&&(state.inCar||state.inTaxi||state.inTrain||state.inMetro||state.inPlane);
+      const found=(playing&&!inVehicle)?nearest():null;
+      btn.style.display=(playing&&!inVehicle)?"block":"none";
       hint.style.display=found&&!box.classList.contains("open")?"block":"none";
       if(found) current=found.npc;
       else if(!box.classList.contains("open")) current=null;

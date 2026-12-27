@@ -1,4 +1,4 @@
-name: Inject Ajgari AI into game
+name: Inject Ajgari AI and NPC conversations into game
 on:
   push:
     branches: [main]
@@ -14,22 +14,25 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-          token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Add AI widget script tag safely
+          token: \${{ secrets.GITHUB_TOKEN }}
+      - name: Load AI and NPC scripts safely
         run: |
           python - <<'PY'
           from pathlib import Path
           p = Path("index.html")
           html = p.read_text(encoding="utf-8")
-          tag = '<script src="./ai.js"></script>'
-          if tag not in html:
-              if "</body>" not in html:
-                  raise SystemExit("Cannot find closing body tag; no changes made.")
-              html = html.replace("</body>", tag + "\\n</body>", 1)
-              p.write_text(html, encoding="utf-8")
-              print("AI script tag added.")
-          else:
-              print("AI script tag already exists.")
+          # Fix the literal backslash-n accidentally inserted by the first run.
+          html = html.replace("\\n</body>", "\n</body>")
+          for filename in ("ai.js", "npc-talk.js"):
+              tag = f'<script src="./{filename}"></script>'
+              if tag not in html:
+                  if "</body>" not in html:
+                      raise SystemExit("Cannot find closing body tag; no changes made.")
+                  html = html.replace("</body>", tag + "\n</body>", 1)
+                  print(f"Loaded {filename}")
+              else:
+                  print(f"{filename} already loaded")
+          p.write_text(html, encoding="utf-8")
           PY
       - name: Commit updated game page
         run: |
@@ -39,6 +42,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "Load Ajgari AI chat in game"
+            git commit -m "Add Hindi NPC conversations to GTA Ajgari"
             git push origin main
           fi

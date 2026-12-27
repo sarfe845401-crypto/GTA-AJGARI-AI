@@ -4,9 +4,14 @@ from flask import Flask, request, jsonify
 
 app = Flask(__name__)
 
-API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
-API_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+def get_api_key():
+    return os.environ.get("GEMINI_API_KEY", "").strip()
+
+def get_model():
+    return os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+
+def get_api_url():
+    return f"https://generativelanguage.googleapis.com/v1beta/models/{get_model()}:generateContent"
 
 @app.after_request
 def add_cors(response):
@@ -17,17 +22,18 @@ def add_cors(response):
 
 @app.route("/", methods=["GET"])
 def home():
-    return jsonify({"status": "online", "game": "GTA AJGARI AI", "model": MODEL})
+    return jsonify({"status": "online", "game": "GTA AJGARI AI", "model": get_model()})
 
 @app.route("/health", methods=["GET"])
 def health():
-    return jsonify({"status": "ok", "key_configured": bool(API_KEY), "model": MODEL})
+    return jsonify({"status": "ok", "key_configured": bool(get_api_key()), "model": get_model()})
 
 @app.route("/chat", methods=["POST", "OPTIONS"])
 def chat():
     if request.method == "OPTIONS":
         return ("", 204)
-    if not API_KEY:
+    api_key = get_api_key()
+    if not api_key:
         return jsonify({"error": "Server par GEMINI_API_KEY configure nahi hai"}), 503
 
     data = request.get_json(silent=True) or {}
@@ -45,8 +51,8 @@ def chat():
     )
     try:
         response = requests.post(
-            API_URL,
-            headers={"Content-Type": "application/json", "x-goog-api-key": API_KEY},
+            get_api_url(),
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
             json={"contents": [{"parts": [{"text": prompt}]}],
                   "generationConfig": {"maxOutputTokens": 500, "temperature": 0.8}},
             timeout=45,

@@ -34,9 +34,25 @@
   const log=box.querySelector("#ajgari-npc-log"), input=box.querySelector("#ajgari-npc-input");
   function say(text){
     try{
-      if(typeof speakSmartVoice==="function"){ speakSmartVoice(text,null,text,"hindi",0.94,1.02,1); return; }
-      if("speechSynthesis" in window){ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang="hi-IN"; u.rate=.94; speechSynthesis.speak(u); }
-    }catch(e){ console.warn("NPC voice",e); }
+      if(!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)){
+        log.textContent += "\\n(इस ब्राउज़र में आवाज़ सपोर्ट नहीं है।)";
+        return false;
+      }
+      const synth=window.speechSynthesis;
+      synth.cancel();
+      const u=new SpeechSynthesisUtterance(String(text||""));
+      u.lang="hi-IN";
+      u.rate=0.9;
+      u.pitch=1;
+      u.volume=1;
+      const voices=synth.getVoices();
+      const hindi=voices.find(v=>/^hi([-_]|$)/i.test(v.lang));
+      if(hindi){u.voice=hindi;u.lang=hindi.lang;}
+      u.onerror=(e)=>console.warn("Ajgari Hindi voice error",e.error);
+      synth.speak(u);
+      if(synth.paused) synth.resume();
+      return true;
+    }catch(e){ console.warn("NPC voice",e); return false; }
   }
   function nearest(){
     if(typeof villageNPCs==="undefined"||typeof camera==="undefined"||!camera) return null;

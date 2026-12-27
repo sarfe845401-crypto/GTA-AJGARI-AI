@@ -1,0 +1,44 @@
+name: Inject Ajgari AI into game
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inject-ajgari-ai.yml"
+permissions:
+  contents: write
+jobs:
+  inject:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout game
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Add AI widget script tag safely
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          html = p.read_text(encoding="utf-8")
+          tag = '<script src="./ai.js"></script>'
+          if tag not in html:
+              if "</body>" not in html:
+                  raise SystemExit("Cannot find closing body tag; no changes made.")
+              html = html.replace("</body>", tag + "\\n</body>", 1)
+              p.write_text(html, encoding="utf-8")
+              print("AI script tag added.")
+          else:
+              print("AI script tag already exists.")
+          PY
+      - name: Commit updated game page
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Load Ajgari AI chat in game"
+            git push origin main
+          fi
